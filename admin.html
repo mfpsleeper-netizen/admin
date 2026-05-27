@@ -1,0 +1,921 @@
+﻿<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MFPN Admin Panel</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Baloo+2:wght@400;600;700;800&display=swap');
+:root {
+  --bg:#0f172a;--card:#1e293b;--border:#334155;
+  --primary:#38bdf8;--accent:#f59e0b;--danger:#ef4444;
+  --success:#22c55e;--warning:#f97316;--text:#f1f5f9;
+  --muted:#94a3b8;--font:'Baloo 2','Noto Sans Devanagari',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;padding:16px;}
+.header{text-align:center;margin-bottom:18px;}
+.header h1{font-size:22px;font-weight:800;color:var(--primary);}
+.header p{color:var(--muted);font-size:12px;margin-top:3px;}
+.tabs{display:flex;gap:4px;max-width:1100px;margin:0 auto 0;}
+.tab{padding:8px 16px;border-radius:8px 8px 0 0;font-size:12px;font-weight:700;cursor:pointer;background:var(--card);border:1px solid var(--border);border-bottom:none;color:var(--muted);}
+.tab.active{background:#1a3a5c;color:var(--primary);border-color:var(--primary);}
+.tab-content{display:none;}
+.tab-content.active{display:block;}
+.grid{display:grid;grid-template-columns:360px 1fr;gap:16px;max-width:1100px;margin:0 auto;}
+.card{background:var(--card);border:1px solid var(--border);border-radius:0 12px 12px 12px;padding:18px;}
+.card h2{font-size:12px;font-weight:700;color:var(--accent);margin-bottom:12px;text-transform:uppercase;letter-spacing:1px;}
+label{display:block;font-size:10px;color:var(--muted);margin-bottom:3px;text-transform:uppercase;}
+input[type=text],input[type=date],select,textarea{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:7px;color:var(--text);font-family:var(--font);font-size:12px;padding:7px 11px;margin-bottom:10px;outline:none;transition:border .2s;}
+input[type=text]:focus,input[type=date]:focus,select:focus,textarea:focus{border-color:var(--primary);}
+textarea{resize:vertical;min-height:140px;font-size:11px;line-height:1.6;}
+.btn{padding:9px 14px;border:none;border-radius:8px;font-family:var(--font);font-size:12px;font-weight:700;cursor:pointer;width:100%;transition:transform .1s;}
+.btn:active{transform:scale(.98);}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+.btn-primary{background:var(--primary);color:#0f172a;}
+.btn-success{background:var(--success);color:#000;}
+.btn-danger{background:var(--danger);color:#fff;margin-top:6px;}
+.btn-warning{background:var(--warning);color:#000;margin-top:6px;}
+.btn-sm{width:auto;padding:4px 10px;font-size:11px;margin-top:0;}
+.unit-list{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;min-height:26px;}
+.unit-tag{background:#1e3a5f;border:1px solid var(--primary);color:var(--primary);border-radius:20px;padding:2px 11px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:5px;}
+.unit-tag .del{cursor:pointer;color:var(--danger);font-size:13px;}
+.unit-tag .edit{cursor:pointer;color:var(--accent);font-size:10px;border-left:1px solid #38bdf855;padding-left:6px;}
+.emp-table-wrap{overflow-x:auto;max-height:420px;overflow-y:auto;}
+table{width:100%;border-collapse:collapse;font-size:11px;}
+thead th{background:#0f172a;color:var(--primary);padding:7px 9px;text-align:left;position:sticky;top:0;font-size:10px;text-transform:uppercase;}
+tbody tr{border-bottom:1px solid var(--border);}
+tbody tr:hover{background:#1a2a3a;}
+tbody td{padding:6px 9px;font-size:11px;}
+.badge{background:#164e63;color:#7dd3fc;border-radius:4px;padding:2px 7px;font-size:9px;font-weight:700;}
+.del-btn{background:none;border:none;color:var(--danger);cursor:pointer;font-size:15px;padding:0 3px;}
+.stats{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+.stat-box{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-size:11px;flex:1;min-width:70px;text-align:center;}
+.stat-box span{display:block;font-size:19px;font-weight:800;color:var(--primary);}
+.drop-zone{border:2px dashed var(--border);border-radius:10px;padding:22px 16px;text-align:center;cursor:pointer;transition:all .2s;margin-bottom:10px;background:var(--bg);}
+.drop-zone:hover,.drop-zone.dragover{border-color:var(--primary);background:#1a3a5c22;}
+.drop-zone .icon{font-size:28px;margin-bottom:4px;}
+.drop-zone p{font-size:11px;color:var(--muted);}
+input[type=file]{display:none;}
+.preview-wrap{max-height:200px;overflow-y:auto;margin-bottom:10px;border-radius:8px;border:1px solid var(--border);}
+.preview-wrap table thead th{background:#1a3a5c;color:var(--primary);padding:5px 8px;font-size:10px;}
+.preview-wrap table tbody td{padding:4px 8px;border-bottom:1px solid #1e293b;}
+.row-ok{color:var(--success);}.row-warn{color:var(--warning);}.row-err{color:var(--danger);}
+.import-summary{background:var(--bg);border-radius:8px;padding:10px 14px;font-size:12px;margin-bottom:10px;border:1px solid var(--border);display:none;}
+.import-summary .s-row{display:flex;justify-content:space-between;margin-bottom:3px;}
+.s-ok{color:var(--success);font-weight:700;}.s-skip{color:var(--warning);font-weight:700;}.s-err{color:var(--danger);font-weight:700;}
+.hint{font-size:11px;color:var(--muted);text-align:center;margin-bottom:10px;line-height:1.6;}
+.hint a{color:var(--primary);cursor:pointer;text-decoration:underline;}
+.toast{position:fixed;bottom:20px;right:20px;padding:9px 18px;border-radius:8px;font-weight:700;font-size:12px;display:none;z-index:999;}
+.toast.ok{background:var(--success);color:#000;}.toast.error{background:var(--danger);color:#fff;}.toast.info{background:#1e40af;color:#fff;}
+.pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--success);margin-left:8px;vertical-align:middle;animation:pulse 1.5s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@media(max-width:700px){.grid{grid-template-columns:1fr;}}
+
+.pin-overlay{position:fixed;inset:0;background:#020617aa;display:none;align-items:center;justify-content:center;z-index:1000;padding:18px;}
+.pin-box{width:min(340px,100%);background:var(--card);border:1px solid var(--primary);border-radius:10px;padding:18px;box-shadow:0 20px 50px #0008;}
+.pin-title{font-size:14px;font-weight:800;color:var(--primary);margin-bottom:4px;}
+.pin-msg{font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.4;}
+.pin-actions{display:flex;gap:8px;margin-top:10px;}
+.pin-actions .btn{margin:0;}
+.unit-edit{display:flex;gap:5px;align-items:center;min-width:150px;}
+.unit-edit select{margin:0;padding:4px 6px;font-size:10px;min-width:105px;}
+.date-pair{display:grid;grid-template-columns:1fr 46px;gap:6px;margin-bottom:10px;align-items:center;}
+.date-pair input{margin:0;}
+.date-pair input[type=date]{padding:7px 4px;color:transparent;cursor:pointer;}
+.date-pair input[type=date]::-webkit-calendar-picker-indicator{cursor:pointer;opacity:1;filter:invert(74%) sepia(73%) saturate(732%) hue-rotate(160deg) brightness(101%) contrast(96%);}
+.edit-grid .date-pair{margin-bottom:0;}
+.row-actions{display:flex;gap:6px;align-items:center;white-space:nowrap;}
+.edit-overlay{position:fixed;inset:0;background:#020617bb;display:none;align-items:center;justify-content:center;z-index:950;padding:16px;}
+.edit-box{width:min(780px,100%);max-height:92vh;overflow:auto;background:var(--card);border:1px solid var(--primary);border-radius:12px;padding:18px;box-shadow:0 22px 60px #0009;}
+.edit-title{font-size:16px;font-weight:800;color:var(--primary);margin-bottom:3px;}
+.edit-sub{font-size:12px;color:var(--muted);margin-bottom:12px;}
+.edit-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 12px;}
+.edit-grid label{margin-bottom:3px;}
+.edit-grid input,.edit-grid select{margin-bottom:0;}
+.edit-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:16px;}
+.edit-actions .btn{width:auto;min-width:110px;margin:0;}
+.blank{color:var(--warning);font-style:italic;font-size:10px;}
+@media(max-width:760px){.edit-grid{grid-template-columns:1fr;}.edit-actions{flex-direction:column;}.edit-actions .btn{width:100%;}}
+
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>⚙️ MFPN Admin Panel <span class="pulse" id="saveDot" style="display:none"></span></h1>
+  <p>Firebase se connected — real-time sync hoga</p>
+</div>
+
+<div class="tabs" style="max-width:1100px;margin:0 auto 0;">
+  <div class="tab active" onclick="switchTab('single',this)">👤 Single Add</div>
+  <div class="tab" onclick="switchTab('paste',this)">📋 Paste from Excel</div>
+  <div class="tab" onclick="switchTab('excel',this)">📊 Excel File Upload</div>
+</div>
+
+<!-- TAB: SINGLE -->
+<div id="tab-single" class="tab-content active">
+<div class="grid">
+  <div>
+    <div class="card" style="margin-bottom:14px;">
+      <h2>➕ Unit Add Karein</h2>
+      <label>Unit Name</label>
+      <input type="text" id="unitName" placeholder="jaise: BMKI, MFP, SEE..." maxlength="20" onkeydown="if(event.key==='Enter')addUnit()">
+      <button class="btn btn-primary" onclick="addUnit()">Unit Save Karein</button>
+      <div style="margin-top:12px;">
+        <label style="margin-bottom:6px;">Existing Units</label>
+        <div class="unit-list" id="unitList"><span style="color:var(--muted);font-size:11px;">Loading...</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>👤 Single Employee Add</h2>
+      <label>TTE ID</label>
+      <input type="text" id="empId" placeholder="jaise: AKESHBMKI" maxlength="20" style="text-transform:uppercase;">
+      <label>Name English</label>
+      <input type="text" id="empName" placeholder="Rakesh Kumar">
+      <label>Name Hindi</label>
+      <input type="text" id="empName2" placeholder="राकेश कुमार">
+      <label>Post (CTI/TTI etc.)</label>
+      <input type="text" id="empPost2" placeholder="CTI" maxlength="10" style="text-transform:uppercase;">
+      <label>Level</label>
+      <input type="text" id="empLevel" placeholder="7" maxlength="3">
+      <label>HRMS</label>
+      <input type="text" id="empHrms" placeholder="GXRJFX" maxlength="20" style="text-transform:uppercase;">
+      <label>PF / NPS</label>
+      <input type="text" id="empPf" placeholder="27690168409" maxlength="20">
+      <label>BU</label>
+      <input type="text" id="empBu" placeholder="3006276" maxlength="10">
+      <label>DOB</label>
+      <div class="date-pair"><input type="text" id="empDob" placeholder="10-01-1971" maxlength="10" oninput="syncPickerFromText('empDob','empDobPicker')"><input type="date" id="empDobPicker" onchange="copyDateToText('empDobPicker','empDob')"></div>
+      <label>DOA</label>
+      <div class="date-pair"><input type="text" id="empDoa" placeholder="06-09-1989" maxlength="10" oninput="syncPickerFromText('empDoa','empDoaPicker')"><input type="date" id="empDoaPicker" onchange="copyDateToText('empDoaPicker','empDoa')"></div>
+      <label>Mobile</label>
+      <input type="text" id="empMobile" placeholder="9162461611" maxlength="10">
+      <label>Posted Since</label>
+      <div class="date-pair"><input type="text" id="empPostedSince" placeholder="DD-MM-YYYY" maxlength="10" oninput="syncPickerFromText('empPostedSince','empPostedSincePicker')"><input type="date" id="empPostedSincePicker" onchange="copyDateToText('empPostedSincePicker','empPostedSince')"></div>
+      <label>Unit (Under which working)</label>
+      <select id="empUnit"><option value="">-- Unit Select Karein --</option></select>
+      <button class="btn btn-primary" onclick="addEmployee()">Employee Save Karein</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📋 Employee List</h2>
+    <div class="stats">
+      <div class="stat-box"><span id="statTotal">0</span>Total</div>
+      <div class="stat-box" style="flex:3;text-align:left;padding:7px 12px;" id="unitStats"></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center;flex-wrap:wrap;">
+      <select id="filterUnit" onchange="renderTable()" style="width:auto;margin:0;font-size:12px;padding:5px 10px;">
+        <option value="ALL">सभी</option>
+      </select>
+      <button class="btn btn-danger btn-sm" onclick="clearAllEmployees()" style="margin:0;">🗑️ Sab Clear</button>
+    </div>
+    <div class="emp-table-wrap">
+      <table>
+        <thead><tr><th>#</th><th>TTE ID</th><th>Name</th><th>Hindi Name</th><th>Post</th><th>Level</th><th>HRMS</th><th>PF/NPS</th><th>BU</th><th>DOB</th><th>DOA</th><th>Mobile</th><th>Posted Since</th><th>Unit</th><th>Action</th></tr></thead>
+        <tbody id="empTableBody">
+          <tr><td colspan="15" style="text-align:center;padding:20px;color:var(--muted);">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- TAB: PASTE -->
+<div id="tab-paste" class="tab-content">
+<div class="grid">
+  <div class="card">
+    <h2>📋 Excel se Copy-Paste Karein</h2>
+    <div class="hint">
+      Excel mein data select karke <strong>Ctrl+C</strong> karo<br>
+      Phir neeche box mein <strong>Ctrl+V</strong> karo<br><br>
+      Format: <code style="background:#0f172a;padding:2px 6px;border-radius:4px;">Sl | TTE ID | Name_h | Name_e | HRMS | PF Number | Desig | P/L | BU | DOB | DOA | Mobile | Posted Since</code><br>
+      <span style="color:var(--success);">Name Hindi ya English dono chalega ✓</span>
+    </div>
+
+    <label>Unit (In employees ko kis unit mein daalna hai)</label>
+    <select id="pasteUnit"><option value="">-- Unit Select Karein --</option></select>
+
+    <label>Data Paste Karein (Tab-separated)</label>
+    <textarea id="pasteArea" placeholder="Sl&#9;TTE ID&#9;Name_h&#9;Name_e&#9;HRMS&#9;PF Number&#9;Desig&#9;P/L&#9;BU&#9;DOB&#9;DOA&#9;Mobile&#9;Posted Since&#10;1&#9;RAKESHBMKI&#9;राकेश कुमार&#9;RAKESH KUMAR&#9;GXRJFX&#9;27690168409&#9;CTI&#9;7&#9;3006276&#9;10-01-1971&#9;06-09-1989&#9;9162461611&#9;"></textarea>
+
+    <button class="btn btn-primary" onclick="parsePaste()">👁️ Preview Dekho</button>
+    <button class="btn btn-warning" onclick="loadPreloadedData()">🔄 84 MFPN SLEEPER UNIT Load Karein</button>
+  </div>
+
+  <div class="card">
+    <h2>👁️ Preview & Import</h2>
+    <div class="import-summary" id="pasteSummary">
+      <div class="s-row"><span>✅ Import honge:</span><span class="s-ok" id="ps-ok">0</span></div>
+      <div class="s-row"><span>⚠️ Skip (duplicate ID):</span><span class="s-skip" id="ps-skip">0</span></div>
+      <div class="s-row"><span>❌ Error (incomplete row):</span><span class="s-err" id="ps-err">0</span></div>
+    </div>
+    <div id="pastePreview" style="color:var(--muted);font-size:12px;text-align:center;padding:30px 0;">
+      Data paste karke "Preview Dekho" dabao
+    </div>
+    <button class="btn btn-success" id="pasteImportBtn" onclick="doPasteImport()" disabled style="margin-top:12px;">✅ Import Karein</button>
+  </div>
+</div>
+</div>
+
+<!-- TAB: EXCEL FILE -->
+<div id="tab-excel" class="tab-content">
+<div class="grid">
+  <div class="card">
+    <h2>📊 Excel File Upload</h2>
+    <div class="hint">
+      13 columns supported hain:<br>
+      <code style="background:#0f172a;padding:2px 6px;border-radius:4px;font-size:11px;">Sl | TTE ID | Name_h | Name_e | HRMS | PF Number | Desig | P/L | BU | DOB | DOA | Mobile | Posted Since</code><br><br>
+      <a onclick="downloadTemplate()">⬇️ Sample Template Download</a>
+    </div>
+    <label>Unit (In employees ko kis unit mein daalna hai)</label>
+    <select id="excelUnit"><option value="">-- Unit Select Karein (optional) --</option></select>
+
+    <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()"
+         ondragover="event.preventDefault();this.classList.add('dragover')"
+         ondragleave="this.classList.remove('dragover')"
+         ondrop="handleDrop(event)">
+      <div class="icon">📂</div>
+      <p><strong>Click karein ya .xlsx drag karein</strong></p>
+    </div>
+    <input type="file" id="fileInput" accept=".xlsx,.xls" onchange="handleFile(event)">
+    <div class="import-summary" id="importSummary">
+      <div class="s-row"><span>✅ Import honge:</span><span class="s-ok" id="s-ok">0</span></div>
+      <div class="s-row"><span>⚠️ Skip:</span><span class="s-skip" id="s-skip">0</span></div>
+      <div class="s-row"><span>❌ Error:</span><span class="s-err" id="s-err">0</span></div>
+    </div>
+    <button class="btn btn-success" id="importBtn" onclick="doImport()" disabled>✅ Import Karein</button>
+  </div>
+  <div class="card">
+    <h2>👁️ Preview</h2>
+    <div id="previewArea" style="color:var(--muted);font-size:12px;text-align:center;padding:40px 0;">
+      Excel upload karne ke baad yahan preview dikhega
+    </div>
+  </div>
+</div>
+</div>
+
+
+<div class="pin-overlay" id="pinOverlay">
+  <div class="pin-box">
+    <div class="pin-title">PIN Authorization</div>
+    <div class="pin-msg" id="pinMessage">6 digit PIN daalein</div>
+    <input type="password" id="pinInput" placeholder="6 digit PIN" maxlength="6" inputmode="numeric" pattern="\d{6}" autocomplete="off">
+    <div class="pin-actions">
+      <button class="btn btn-primary" onclick="submitPin()">OK</button>
+      <button class="btn btn-danger" onclick="cancelPin()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="edit-overlay" id="editOverlay">
+  <div class="edit-box">
+    <div class="edit-title">Employee Data Edit</div>
+    <div class="edit-sub" id="editSub">Blank value fill karein aur save karein</div>
+    <div class="edit-grid">
+      <div><label>TTE ID</label><input type="text" id="editId" maxlength="20" style="text-transform:uppercase;"></div>
+      <div><label>Name English</label><input type="text" id="editName1"></div>
+      <div><label>Name Hindi</label><input type="text" id="editName2"></div>
+      <div><label>Post</label><input type="text" id="editPost" maxlength="10" style="text-transform:uppercase;"></div>
+      <div><label>Level</label><input type="text" id="editLevel" maxlength="3"></div>
+      <div><label>HRMS</label><input type="text" id="editHrms" maxlength="20" style="text-transform:uppercase;"></div>
+      <div><label>PF / NPS</label><input type="text" id="editPf" maxlength="20"></div>
+      <div><label>BU</label><input type="text" id="editBu" maxlength="10"></div>
+      <div><label>DOB</label><div class="date-pair"><input type="text" id="editDob" maxlength="10" placeholder="DD-MM-YYYY" oninput="syncPickerFromText('editDob','editDobPicker')"><input type="date" id="editDobPicker" onchange="copyDateToText('editDobPicker','editDob')"></div></div>
+      <div><label>DOA</label><div class="date-pair"><input type="text" id="editDoa" maxlength="10" placeholder="DD-MM-YYYY" oninput="syncPickerFromText('editDoa','editDoaPicker')"><input type="date" id="editDoaPicker" onchange="copyDateToText('editDoaPicker','editDoa')"></div></div>
+      <div><label>Mobile</label><input type="text" id="editMobile" maxlength="10"></div>
+      <div><label>Posted Since</label><div class="date-pair"><input type="text" id="editPostedSince" maxlength="10" placeholder="DD-MM-YYYY" oninput="syncPickerFromText('editPostedSince','editPostedSincePicker')"><input type="date" id="editPostedSincePicker" onchange="copyDateToText('editPostedSincePicker','editPostedSince')"></div></div>
+      <div><label>Unit</label><select id="editUnit"></select></div>
+    </div>
+    <div class="edit-actions">
+      <button class="btn btn-success" onclick="saveEmployeeEdit()">Save Changes</button>
+      <button class="btn btn-danger" onclick="closeEmployeeEdit()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const FB_URL = 'https://unit-data-2e327-default-rtdb.asia-southeast1.firebasedatabase.app';
+let data = { units: [], employees: [] };
+const ADMIN_PIN = '848101';
+let pendingPinResolve = null;
+let editingEmployeeOriginalId = '';
+
+function requirePin(actionText='change'){
+  return new Promise(resolve=>{
+    pendingPinResolve = resolve;
+    document.getElementById('pinMessage').textContent = actionText + ' ke liye 6 digit PIN daalein';
+    const input=document.getElementById('pinInput');
+    input.value='';
+    document.getElementById('pinOverlay').style.display='flex';
+    setTimeout(()=>input.focus(),50);
+  });
+}
+function submitPin(){
+  const input=document.getElementById('pinInput');
+  const pin=input.value.trim();
+  if(!/^\d{6}$/.test(pin))return toast('6 digit PIN daalo','error');
+  const ok=pin===ADMIN_PIN;
+  document.getElementById('pinOverlay').style.display='none';
+  if(!ok)toast('Wrong PIN','error');
+  if(pendingPinResolve){pendingPinResolve(ok);pendingPinResolve=null;}
+}
+function cancelPin(){
+  document.getElementById('pinOverlay').style.display='none';
+  if(pendingPinResolve){pendingPinResolve(false);pendingPinResolve=null;}
+}
+document.addEventListener('keydown',e=>{
+  if(document.getElementById('pinOverlay').style.display==='flex'){
+    if(e.key==='Enter')submitPin();
+    if(e.key==='Escape')cancelPin();
+  }else if(document.getElementById('editOverlay')?.style.display==='flex' && e.key==='Escape'){
+    closeEmployeeEdit();
+  }
+});
+function esc(v){
+  return String(v??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function jsStr(v){return JSON.stringify(String(v??''));}
+function cellValue(v){
+  const s=String(v??'').trim();
+  return s?esc(s):'<span class="blank">Blank</span>';
+}
+function isoToDisplayDate(iso){
+  const m=String(iso||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m?`${m[3]}-${m[2]}-${m[1]}`:'';
+}
+function displayToIsoDate(value){
+  const s=String(value||'').trim();
+  let m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+  if(m)return `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`;
+  m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
+  if(m)return `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`;
+  return '';
+}
+function copyDateToText(pickerId,textId){
+  const picker=document.getElementById(pickerId);
+  const text=document.getElementById(textId);
+  if(picker&&text)text.value=isoToDisplayDate(picker.value);
+}
+function syncPickerFromText(textId,pickerId){
+  const text=document.getElementById(textId);
+  const picker=document.getElementById(pickerId);
+  if(text&&picker)picker.value=displayToIsoDate(text.value);
+}
+function setDateValue(textId,pickerId,value){
+  setEditValue(textId,value);
+  syncPickerFromText(textId,pickerId);
+}
+
+// PRELOADED 84
+const PRELOADED = [
+  {id:'RAKESHBMKI',sl:'1',name1:'RAKESH KUMAR',name2:'राकेश कुमार',post:'CTI',level:'7',hrms:'GXRJFX',pf:'27690168409',bu:'3006276',dob:'10-01-1971',doa:'06-09-1989',mobile:'9162461611',postedSince:''},
+  {id:'SSKUMARMFP',sl:'2',name1:'SHIV SHANKAR KUMAR',name2:'शिव शंकर कुमार',post:'CTI',level:'8',hrms:'UAWNZA',pf:'27605180107',bu:'3006276',dob:'18-11-1973',doa:'08-07-1993',mobile:'9430937619',postedSince:''},
+  {id:'RAJAN1971',sl:'3',name1:'RAJAN KUMAR GUPTA',name2:'राजन कुमार गुप्ता',post:'CTI',level:'8',hrms:'CXJELK',pf:'27605178095',bu:'3006276',dob:'03-02-1971',doa:'02-03-1994',mobile:'9576579912',postedSince:''},
+  {id:'NAWRANG11',sl:'4',name1:'NAVARANG KUMAR',name2:'नवरंग कुमार',post:'CTI',level:'8',hrms:'QQAUIM',pf:'27605176578',bu:'3006276',dob:'12-01-1970',doa:'30-06-1993',mobile:'8840645979',postedSince:''},
+  {id:'SWAYM1970',sl:'5',name1:'SWAYAM PRAKASH RAI',name2:'स्वयं प्रकाश राय',post:'CTI',level:'8',hrms:'WEHPHT',pf:'27605179944',bu:'3006276',dob:'01-07-1970',doa:'02-11-1995',mobile:'7905695527',postedSince:''},
+  {id:'BACHCHA1971',sl:'6',name1:'BACHCHA KUMAR',name2:'बच्चा कुमार',post:'CTI',level:'7',hrms:'CINQDD',pf:'27605180880',bu:'3006276',dob:'22-06-1971',doa:'02-10-1997',mobile:'9431674211',postedSince:''},
+  {id:'NIRAJ1980',sl:'7',name1:'NIRAJ KUMAR',name2:'नीरज कुमार',post:'CTI',level:'7',hrms:'HCHPAB',pf:'27621000012',bu:'3006276',dob:'28-05-1980',doa:'29-06-2004',mobile:'9470857200',postedSince:''},
+  {id:'SAFIULLAMFPN',sl:'8',name1:'SAFIULLAH ANSARI',name2:'सफिउल्लाह अंसारी',post:'CTI',level:'7',hrms:'LMWDEW',pf:'27605179877',bu:'3006276',dob:'10-07-1977',doa:'23-05-1997',mobile:'9939672759',postedSince:''},
+  {id:'NAVEENKUMAR',sl:'9',name1:'NAVEEN KUMAR',name2:'नवीन कुमार',post:'CTI',level:'7',hrms:'AWZKMD',pf:'27621001524',bu:'3006276',dob:'23-01-1975',doa:'23-03-2010',mobile:'9473117976',postedSince:''},
+  {id:'DWAR1967',sl:'10',name1:'DWARIKA SHAH',name2:'द्वारिका साह',post:'TTI',level:'7',hrms:'YKBIQA',pf:'27611007564',bu:'3006276',dob:'11-07-1967',doa:'21-03-1993',mobile:'9523553251',postedSince:''},
+  {id:'NIKHIL1982',sl:'11',name1:'NIKHIL RANJAN',name2:'निखिल रंजन',post:'TTI',level:'6',hrms:'XTMKGI',pf:'27621000066',bu:'3006276',dob:'16-02-1982',doa:'15-04-2005',mobile:'9430413161',postedSince:''},
+  {id:'RAJESHMFPN',sl:'12',name1:'RAJESH KUMAR',name2:'राजेश कुमार',post:'TTI',level:'6',hrms:'UCTWBR',pf:'27621000068',bu:'3006276',dob:'01-03-1977',doa:'14-04-2005',mobile:'9835288259',postedSince:''},
+  {id:'AMITSINHA01',sl:'13',name1:'AMIT KUMAR SINHA',name2:'अमित कुमार सिन्हा',post:'TTI',level:'6',hrms:'YCIGJR',pf:'27621000069',bu:'3006276',dob:'21-02-1980',doa:'15-04-2005',mobile:'7903816792',postedSince:''},
+  {id:'RKSHARMARXL',sl:'14',name1:'RAJESH KUMAR SHARMA',name2:'राजेश कुमार शर्मा',post:'TTI',level:'6',hrms:'XUDBPT',pf:'27605180570',bu:'3006276',dob:'15-01-1978',doa:'25-05-1997',mobile:'9973646352',postedSince:''},
+  {id:'RAJUMFPN',sl:'15',name1:'RAJU KUMAR',name2:'राजू कुमार',post:'TTI',level:'6',hrms:'WXNZGT',pf:'27621000201',bu:'3006276',dob:'12-02-1985',doa:'22-08-2005',mobile:'8271067528',postedSince:''},
+  {id:'ANILBARNWAL',sl:'16',name1:'ANIL KUMAR BURNWAL',name2:'अनिल कुमार बरनवाल',post:'TTI',level:'6',hrms:'CZXUXU',pf:'27621001379',bu:'3006276',dob:'03-04-1982',doa:'04-02-2010',mobile:'7992311251',postedSince:''},
+  {id:'RAJKUMARMFPN',sl:'17',name1:'RAJ KUMAR',name2:'राज कुमार',post:'TTI',level:'6',hrms:'RZWUTD',pf:'27609525683',bu:'3006276',dob:'10-02-1982',doa:'23-03-2010',mobile:'9771955999',postedSince:''},
+  {id:'MANOJKUMAR76',sl:'18',name1:'MANOJ KUMAR',name2:'मनोज कुमार',post:'TTI',level:'6',hrms:'NZTLPL',pf:'27613798467',bu:'3006276',dob:'15-09-1976',doa:'05-05-2007',mobile:'8051620103',postedSince:''},
+  {id:'BHOLAMFPN',sl:'19',name1:'BHOLA KUMAR SHARMA',name2:'भोला कुमार शर्मा',post:'TTI',level:'6',hrms:'EBSAYE',pf:'27621004807',bu:'3006276',dob:'22-04-1985',doa:'31-12-2014',mobile:'9304444157',postedSince:''},
+  {id:'LALUPRASAD',sl:'20',name1:'LALU PRASSAD',name2:'लालू प्रसाद',post:'TTI',level:'6',hrms:'EKOPTF',pf:'27621004821',bu:'3006276',dob:'12-01-1989',doa:'15-09-2014',mobile:'8084074732',postedSince:''},
+  {id:'DEEPAK1234',sl:'21',name1:'DEEPAK KUMAR',name2:'दीपक कुमार',post:'TTI',level:'6',hrms:'NSKZNF',pf:'27621004833',bu:'3006276',dob:'09-02-1986',doa:'15-09-2014',mobile:'9852231359',postedSince:''},
+  {id:'JIKESHMFPN',sl:'22',name1:'JIKESH KUMAR SINGH',name2:'जिकेश कुमार सिंह',post:'TTI',level:'6',hrms:'ZBFUQM',pf:'27621004813',bu:'3006276',dob:'16-01-1984',doa:'15-09-2014',mobile:'8252110272',postedSince:''},
+  {id:'RAMANUJ',sl:'23',name1:'RAMANUJ KUMAR',name2:'रामानुज कुमार',post:'TTI',level:'6',hrms:'RLPMPH',pf:'27621005014',bu:'3006276',dob:'05-06-1988',doa:'19-01-2015',mobile:'7301201882',postedSince:''},
+  {id:'RATIKANT',sl:'24',name1:'RATIKANT KR SINGH',name2:'रतिकंतकुमारसिंह',post:'TTI',level:'6',hrms:'QUUSZY',pf:'27621005009',bu:'3006276',dob:'05-02-1986',doa:'28-05-2015',mobile:'9523050256',postedSince:''},
+  {id:'AKMFPN',sl:'25',name1:'AKHILESH KUMAR',name2:'अखिलेश कुमार',post:'TTI',level:'6',hrms:'OWXNLW',pf:'27315400220',bu:'3006276',dob:'07-09-1978',doa:'02-03-2015',mobile:'7323899443',postedSince:''},
+  {id:'JSPMFPN',sl:'26',name1:'JAY SHANKAR PRASAD SINGH',name2:'जयशंकर प्रसाद सिंह',post:'TTI',level:'6',hrms:'JLOJDO',pf:'27621006133',bu:'3006276',dob:'01-03-1977',doa:'19-01-2016',mobile:'8210280903',postedSince:''},
+  {id:'DPNIRALA',sl:'27',name1:'DURGA PRASAD NIRALA',name2:'दुर्गा प्रसाद निराला',post:'TTI',level:'6',hrms:'KZSGBA',pf:'533NPS03977',bu:'3006276',dob:'12-01-1986',doa:'12-08-2015',mobile:'9784822570',postedSince:''},
+  {id:'MKMISHRA',sl:'28',name1:'MUKESH KUMAR MISHRA',name2:'मुकेश कुमार मिश्रा',post:'TTI',level:'6',hrms:'FHTUNJ',pf:'247IK160265',bu:'3006276',dob:'05-02-1986',doa:'13-09-2014',mobile:'8975105769',postedSince:''},
+  {id:'PINTUBMKI',sl:'29',name1:'PINTU KUMAR',name2:'पिंटू कुमार',post:'TTI',level:'6',hrms:'ZKGBEN',pf:'27529802428',bu:'3006276',dob:'30-05-1989',doa:'16-11-2012',mobile:'8340409361',postedSince:''},
+  {id:'DHEERAJMFPN',sl:'30',name1:'DHEERAJ KUMAR',name2:'धीरज कुमार',post:'CCTS',level:'6',hrms:'GUMCBU',pf:'15214MS1038',bu:'3006276',dob:'15-02-1985',doa:'20-12-2014',mobile:'6380887700',postedSince:''},
+  {id:'MUKESHMFPN',sl:'31',name1:'MUKESH KUMAR',name2:'मुकेश कुमार',post:'CCTS',level:'6',hrms:'OPPQXY',pf:'15229804273',bu:'3006276',dob:'01-01-1994',doa:'02-04-2018',mobile:'7209480740',postedSince:''},
+  {id:'MANISHMFPN',sl:'32',name1:'MANISH KUMAR SINGH',name2:'मनीष कुमार सिंह',post:'CCTS',level:'6',hrms:'MEHCPG',pf:'12529800825',bu:'3006276',dob:'19-01-1988',doa:'30-12-2017',mobile:'7903820850',postedSince:''},
+  {id:'AJITMFPN',sl:'33',name1:'AJIT KUMAR THAKUR',name2:'अजीत कुमार ठाकुर',post:'CCTS',level:'6',hrms:'SQAUYO',pf:'12529800648',bu:'3006276',dob:'12-12-1978',doa:'28-04-2007',mobile:'9365081263',postedSince:''},
+  {id:'ROHITMFPN',sl:'34',name1:'ROHIT KUMAR RAMAN',name2:'रोहित कुमार रमन',post:'CCTS',level:'6',hrms:'CWBKZU',pf:'TR060610025',bu:'3006276',dob:'10-02-1988',doa:'01-06-2015',mobile:'8507524174',postedSince:''},
+  {id:'OJHAMFPN',sl:'35',name1:'RANDHEER KUMAR OJHA',name2:'रणधीर कुमार ओझा',post:'CCTS',level:'6',hrms:'HOEYAQ',pf:'TR060610081',bu:'3006276',dob:'25-01-1991',doa:'01-06-2015',mobile:'8709500795',postedSince:''},
+  {id:'PANKAJ1989',sl:'36',name1:'PANKAJ RAJAK',name2:'पंकज राजक',post:'CCTC',level:'3',hrms:'RUZXPK',pf:'533NPS03658',bu:'3006276',dob:'06-06-1989',doa:'15-07-2015',mobile:'8504832932',postedSince:''},
+  {id:'HRITHIKMFPN',sl:'37',name1:'HRITHIK RAJ',name2:'ऋतिक राज',post:'CCTC',level:'3',hrms:'XJIEWP',pf:'27629805663',bu:'3006276',dob:'27-06-2001',doa:'18-12-2023',mobile:'6205375309',postedSince:''},
+  {id:'MRITYUNJAY12',sl:'38',name1:'MRITYUNJAY KUMAR SINGH',name2:'मृत्युंजय कुमार सिंह',post:'CCTC',level:'3',hrms:'XTZPRG',pf:'27629805689',bu:'3006276',dob:'30-11-1979',doa:'18-12-2023',mobile:'8331047253',postedSince:''},
+  {id:'LAKSHMANMFPN',sl:'39',name1:'LAKSHMAN KUMAR',name2:'लक्ष्मण कुमार',post:'CCTC',level:'3',hrms:'IYDWBY',pf:'33229821001',bu:'3006276',dob:'15-08-1998',doa:'21-12-2023',mobile:'7254851927',postedSince:''},
+  {id:'VIPULMFPN',sl:'40',name1:'VIPUL KUMAR CHAURASIYA',name2:'विपुल कुमार चौरसिया',post:'CCTC',level:'3',hrms:'PKRQUK',pf:'33229820951',bu:'3006276',dob:'15-07-1999',doa:'24-11-2023',mobile:'6207148894',postedSince:''},
+  {id:'VIKASH1997',sl:'41',name1:'VIKAS KUMAR',name2:'विकास कुमार',post:'CCTC',level:'3',hrms:'AIBOZL',pf:'27529804912',bu:'3006276',dob:'15-06-1997',doa:'17-07-2023',mobile:'8298234290',postedSince:''},
+  {id:'AMIT58',sl:'42',name1:'Amit Kumar',name2:'अमित कुमार',post:'CCTC',level:'3',hrms:'RNPDKU',pf:'27529805444',bu:'3006276',dob:'05-01-1998',doa:'16-04-2024',mobile:'8539905598',postedSince:''},
+  {id:'MFPYMAHTO',sl:'43',name1:'YOGENDARA MAHTO',name2:'योगेंद्र महतो',post:'CTI',level:'7',hrms:'TMOIYB',pf:'27203657530',bu:'3006282',dob:'06-11-1968',doa:'25-03-1991',mobile:'9262295675',postedSince:''},
+  {id:'MFPSUNIL',sl:'44',name1:'SUNIL KUMAR',name2:'सुनील कुमार',post:'CTI',level:'7',hrms:'QFJBIA',pf:'27208390782',bu:'3006282',dob:'21-11-1976',doa:'16-09-1994',mobile:'9262295678',postedSince:''},
+  {id:'ABHISHEK1',sl:'45',name1:'ABHISHEK KUMAR',name2:'अभिषेक कुमार 1',post:'CTI',level:'7',hrms:'SMOIUF',pf:'27205590115',bu:'3006282',dob:'15-08-1984',doa:'14-06-2002',mobile:'9430903550',postedSince:''},
+  {id:'RSKUMAR',sl:'46',name1:'RAVI SHANKAR KUMAR',name2:'रवि शंकर कुमार',post:'CTI',level:'7',hrms:'NTEONQ',pf:'27208389068',bu:'3006282',dob:'04-01-1981',doa:'02-01-1998',mobile:'9262295623',postedSince:''},
+  {id:'MFPPKUMAR',sl:'47',name1:'PURUSHOTTAM KUMAR',name2:'पुरुषोत्तम कुमार',post:'TTI',level:'6',hrms:'FJDLEP',pf:'27223000902',bu:'3006282',dob:'10-12-1984',doa:'14-08-2004',mobile:'9262295726',postedSince:''},
+  {id:'KESHAWLAL',sl:'48',name1:'KESHAW LAL KUMAR',name2:'केशव लाल कुमार',post:'TTI',level:'6',hrms:'DUJSQE',pf:'50212134790',bu:'3006282',dob:'05-02-1984',doa:'26-11-2001',mobile:'9262295612',postedSince:''},
+  {id:'RAUSHANBJU',sl:'49',name1:'RAUSHAN KUMAR',name2:'रौशन कुमार',post:'TTI',level:'6',hrms:'ZTZBRK',pf:'50714405241',bu:'3006282',dob:'01-03-1989',doa:'07-10-2014',mobile:'7979729760',postedSince:''},
+  {id:'MFPAGOPAL',sl:'50',name1:'ANAND GOPAL',name2:'आनंद गोपाल',post:'TTI',level:'6',hrms:'CRRGZG',pf:'27314406226',bu:'3006282',dob:'02-12-1988',doa:'12-11-2014',mobile:'9262295628',postedSince:''},
+  {id:'MFPGKRAJAK',sl:'51',name1:'GOPAL KUMAR RAJAK',name2:'गोपाल कुमार राजक',post:'TTI',level:'6',hrms:'RGMFBC',pf:'27223007157',bu:'3006282',dob:'20-03-1990',doa:'17-06-2015',mobile:'9262295630',postedSince:''},
+  {id:'MFPAKCHAUPAL',sl:'52',name1:'AMOD KUMAR CHOUPAL',name2:'अमोद कुमार चौपाल',post:'TTI',level:'6',hrms:'NMCMCS',pf:'27223007150',bu:'3006282',dob:'11-01-1985',doa:'17-06-2015',mobile:'9262295619',postedSince:''},
+  {id:'VIJAYB',sl:'53',name1:'VIJAY BAITHA',name2:'विजय बैठा',post:'TTI',level:'6',hrms:'RMUCWD',pf:'27223004093',bu:'3006282',dob:'25-01-1987',doa:'15-05-2012',mobile:'9955509694',postedSince:''},
+  {id:'VINAYKUMAR86',sl:'54',name1:'VINAY KUMAR',name2:'विनय कुमार',post:'SCTC',level:'5',hrms:'DMZEFI',pf:'164TF150901',bu:'3006282',dob:'10-12-1986',doa:'01-06-2015',mobile:'9087381192',postedSince:''},
+  {id:'MFPRKSAHANI',sl:'55',name1:'RANJEET KUMAR SAHANI',name2:'रणजीत कुमार साहनी',post:'SCTC',level:'5',hrms:'GIWJSB',pf:'39515AE0532',bu:'3006282',dob:'18-04-1989',doa:'30-04-2015',mobile:'8210906089',postedSince:''},
+  {id:'RAJEEV123',sl:'56',name1:'RAJEEV KUMAR',name2:'राजीव कुमार 2',post:'SCTC',level:'5',hrms:'RQHJWU',pf:'245II140904',bu:'3006282',dob:'31-10-1988',doa:'17-10-2014',mobile:'7075716525',postedSince:''},
+  {id:'MFPKAMLESHKR',sl:'57',name1:'KAMLESH KUMAR',name2:'कमलेश कुमार',post:'SCTC',level:'5',hrms:'ABAPIX',pf:'27229805718',bu:'3006282',dob:'01-10-1996',doa:'03-07-2023',mobile:'7352609620',postedSince:''},
+  {id:'MFPAMODPANDI',sl:'58',name1:'AMOD PANDIT',name2:'अमोद पंडित',post:'SCTC',level:'5',hrms:'BLJGNF',pf:'27229805720',bu:'3006282',dob:'14-03-1995',doa:'03-07-2023',mobile:'9097161461',postedSince:''},
+  {id:'MFPVIBHASH',sl:'59',name1:'VIBHASH RANJAN',name2:'विभाष रंजन',post:'CCTC',level:'3',hrms:'WXMQSM',pf:'27229806109',bu:'3006282',dob:'27-03-2001',doa:'18-12-2023',mobile:'9801241843',postedSince:''},
+  {id:'MFPGUDDU1',sl:'60',name1:'GUDDU KUMAR',name2:'गुड्डू कुमार',post:'CCTC',level:'3',hrms:'ANEFMF',pf:'27229806071',bu:'3006282',dob:'05-03-1999',doa:'18-12-2023',mobile:'8987054895',postedSince:''},
+  {id:'MFPJISHAN',sl:'61',name1:'JISHAN ALI',name2:'जीशान अली',post:'CCTC',level:'3',hrms:'HXWDNA',pf:'27229806085',bu:'3006282',dob:'17-09-1990',doa:'18-12-2023',mobile:'9931800331',postedSince:''},
+  {id:'MFPPANKAJ',sl:'62',name1:'PANKAJ KUMAR',name2:'पंकज कुमार',post:'CCTC',level:'3',hrms:'UHTTIF',pf:'27229806106',bu:'3006282',dob:'03-01-1995',doa:'18-12-2023',mobile:'8709869728',postedSince:''},
+  {id:'AKSHAHIBJU',sl:'63',name1:'ABINASH KUMAR SHAHI',name2:'अबिनाश कुमार शाही',post:'CTI',level:'8',hrms:'KCUXZA',pf:'27208389573',bu:'3006282',dob:'03-02-1967',doa:'03-09-1992',mobile:'9262295661',postedSince:''},
+  {id:'MFPSHIVJEE',sl:'64',name1:'SHIVJI KUMAR',name2:'शिवजी कुमार',post:'CTI',level:'8',hrms:'UZTOCB',pf:'27208387849',bu:'3006282',dob:'16-08-1975',doa:'20-08-1993',mobile:'9262295667',postedSince:''},
+  {id:'MFPSEKHAR',sl:'65',name1:'PRABHAT KUMAR SHEKHAR',name2:'प्रभात कुमार शेखर',post:'CTI',level:'8',hrms:'MPZGZF',pf:'27208387394',bu:'3006282',dob:'25-05-1976',doa:'20-08-1993',mobile:'9262295666',postedSince:''},
+  {id:'AKSINGH2',sl:'66',name1:'ASHOK KUMAR SINGH',name2:'अशोक कुमार सिंह',post:'CTI',level:'8',hrms:'SMPYWE',pf:'27208385324',bu:'3006282',dob:'03-01-1967',doa:'26-06-1993',mobile:'9262295546',postedSince:''},
+  {id:'ABHISHEK2',sl:'67',name1:'ABHISHEK KUMAR',name2:'अभिषेक कुमार 2',post:'CTI',level:'7',hrms:'AISBHH',pf:'27208390850',bu:'3006282',dob:'15-01-1980',doa:'03-01-1998',mobile:'9262295689',postedSince:''},
+  {id:'MFPMUKESH',sl:'68',name1:'MUKESH KUMAR',name2:'मुकेश कुमार 1',post:'CTI',level:'7',hrms:'HAZJRN',pf:'27208388593',bu:'3006282',dob:'02-01-1979',doa:'09-01-1998',mobile:'7717781762',postedSince:''},
+  {id:'CKKARMAKAR',sl:'69',name1:'CHANDAN KR KARMAKAR',name2:'चंदन केआर कर्मकार',post:'CTI',level:'7',hrms:'QSEBGS',pf:'27208390940',bu:'3006282',dob:'15-08-1975',doa:'27-07-1997',mobile:'6202063668',postedSince:''},
+  {id:'AMITSINGHSEE',sl:'70',name1:'AMIT KUMAR SINGH',name2:'अमित कुमार सिंह',post:'TTI',level:'6',hrms:'WSWQFD',pf:'27208390034',bu:'3006282',dob:'01-02-1977',doa:'08-04-2000',mobile:'9262295531',postedSince:''},
+  {id:'MFPABHISHEK3',sl:'71',name1:'ABHISHEK KUMAR',name2:'अभिषेक कुमार 3',post:'TTI',level:'6',hrms:'NAZTUQ',pf:'27223003205',bu:'3006282',dob:'04-07-1986',doa:'21-08-2010',mobile:'9262295607',postedSince:''},
+  {id:'MFPLALBABU',sl:'72',name1:'LAL BABU YADAV',name2:'लाल बाबू यादव',post:'TTI',level:'6',hrms:'HSKTUE',pf:'27223003874',bu:'3006282',dob:'01-03-1986',doa:'29-05-2012',mobile:'9262295587',postedSince:''},
+  {id:'SARVIND',sl:'73',name1:'SARVIND KUMAR',name2:'सर्विंद कुमार',post:'TTI',level:'6',hrms:'EZUKAQ',pf:'27223003876',bu:'3006282',dob:'10-03-1987',doa:'30-05-2012',mobile:'9113449964',postedSince:''},
+  {id:'MKCHOUDHRY',sl:'74',name1:'MUKESH KR CHAUDHARY',name2:'मुकेश के.आर. चौधरी',post:'TTI',level:'6',hrms:'BXYYOL',pf:'27223004199',bu:'3006282',dob:'06-01-1986',doa:'01-06-2012',mobile:'9507446610',postedSince:''},
+  {id:'TTERAJNIKANT',sl:'75',name1:'RAJANI KANT KUMAR',name2:'रजनीकांत कुमार',post:'TTI',level:'6',hrms:'MHKHYN',pf:'27229803648',bu:'3006282',dob:'01-03-1985',doa:'22-08-2017',mobile:'7992463431',postedSince:''},
+  {id:'NAVEENRAID',sl:'76',name1:'NAVEEN KUMAR SHAH',name2:'नवीन कुमार शाह',post:'TTI',level:'6',hrms:'FRFGIW',pf:'502NPS06582',bu:'3006282',dob:'13-03-1988',doa:'01-04-2015',mobile:'7352719588',postedSince:''},
+  {id:'MFPVINAYKUMA',sl:'77',name1:'VINAY KUMAR',name2:'बिनय कुमार',post:'TTI',level:'6',hrms:'CXRWLR',pf:'27223000928',bu:'3006282',dob:'12-09-1982',doa:'21-07-2007',mobile:'9262295586',postedSince:''},
+  {id:'BINOD',sl:'78',name1:'BINOD KUMAR PASWAN',name2:'बिनोद कुमार पासवान',post:'TTI',level:'6',hrms:'ONQYCN',pf:'27223007470',bu:'3006282',dob:'02-04-1985',doa:'23-05-2012',mobile:'8651686363',postedSince:''},
+  {id:'DEEPAKKR',sl:'79',name1:'DEEPAK KUMAR',name2:'दीपक कुमार',post:'TTI',level:'6',hrms:'NGWZBB',pf:'27229803649',bu:'3006282',dob:'10-01-1984',doa:'22-08-2017',mobile:'9525426390',postedSince:''},
+  {id:'ASHFAKALI',sl:'80',name1:'ASHFAK ALI',name2:'अशफाक अली',post:'TTI',level:'6',hrms:'QGFPFZ',pf:'27229803663',bu:'3006282',dob:'29-08-1989',doa:'05-09-2014',mobile:'8757338210',postedSince:''},
+  {id:'ADITYAKUMAR5',sl:'81',name1:'ADITYA KUMAR',name2:'आदित्य कुमार',post:'TTI',level:'6',hrms:'PMHKXB',pf:'45229802246',bu:'3006282',dob:'20-02-1988',doa:'03-04-2017',mobile:'7482984838',postedSince:''},
+  {id:'ANILKUMAR4',sl:'82',name1:'ANIL KUMAR',name2:'अनिल कुमार',post:'SCCTC',level:'5',hrms:'LYEHWF',pf:'27229806028',bu:'3006282',dob:'16-08-1996',doa:'03-10-2023',mobile:'7294903482',postedSince:''},
+  {id:'SUDHIRMISHRA',sl:'83',name1:'SUDHIR KUMAR MISHRA',name2:'सुधीर कुमार मिश्रा',post:'CTI',level:'8',hrms:'GQTLXR',pf:'27605179932',bu:'3006218',dob:'22-08-1971',doa:'08-09-1995',mobile:'9431673907',postedSince:''},
+  {id:'RAVIRANJANN',sl:'84',name1:'RAVI RANJAN',name2:'रवि रंजन',post:'CCTC',level:'3',hrms:'GGFZNO',pf:'15661502352',bu:'3006218',dob:'06-04-1992',doa:'18-09-2015',mobile:'9481422060',postedSince:''}
+];
+const PRELOADED_UNITS = ['MFPN SLEEPER UNIT','CTI','TTI','CCTS','SCTC','SCCTC','CCTC'];
+
+// ── FIREBASE ──
+async function fbGet(){
+  const r=await fetch(`${FB_URL}/mfpn.json`);
+  const d=await r.json();
+  return d||{units:[],employees:[]};
+}
+async function fbSet(d){
+  document.getElementById('saveDot').style.display='inline-block';
+  await fetch(`${FB_URL}/mfpn.json`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
+  setTimeout(()=>document.getElementById('saveDot').style.display='none',1200);
+}
+async function saveData(){try{await fbSet(data);}catch(e){toast('❌ Save failed','error');}}
+
+// ── INIT ──
+async function init(){
+  try{
+    toast('Loading...','info');
+    data=await fbGet();
+    if(!data.units)data.units=[];
+    if(!data.employees)data.employees=[];
+    renderAll();
+    toast('✅ Data loaded!','ok');
+  }catch(e){toast('❌ Firebase error','error');}
+}
+
+// ── TABS ──
+function switchTab(name,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+// ── UNITS ──
+async function addUnit(){
+  if(!await requirePin('Unit add'))return;
+  const name=document.getElementById('unitName').value.trim().toUpperCase();
+  if(!name)return toast('Unit name daalo!','error');
+  if(data.units.includes(name))return toast('Already hai!','error');
+  data.units.push(name);
+  await saveData();renderAll();
+  document.getElementById('unitName').value='';
+  toast(`✅ "${name}" added`,'ok');
+}
+async function deleteUnit(name){
+  if(!await requirePin('Unit delete'))return;
+  if(!confirm(`"${name}" delete karein? Iske employees bhi jayenge!`))return;
+  data.units=data.units.filter(u=>u!==name);
+  data.employees=data.employees.filter(e=>e.unit!==name);
+  await saveData();renderAll();
+  toast(`🗑️ "${name}" deleted`,'ok');
+}
+async function renameUnit(oldName){
+  const newName=prompt('Naya unit name daalein',oldName)?.trim().toUpperCase();
+  if(!newName || newName===oldName)return;
+  if(data.units.includes(newName))return toast('Unit already hai','error');
+  if(!await requirePin('Unit name edit'))return;
+  data.units=data.units.map(u=>u===oldName?newName:u);
+  data.employees.forEach(e=>{if(e.unit===oldName)e.unit=newName;});
+  await saveData();renderAll();
+  toast(`✅ Unit "${oldName}" renamed to "${newName}"`,'ok');
+}
+
+// ── SINGLE EMPLOYEE ──
+async function addEmployee(){
+  if(!await requirePin('Employee add'))return;
+  const id=document.getElementById('empId').value.trim().toUpperCase();
+  const name1=document.getElementById('empName').value.trim();
+  const name2=document.getElementById('empName2').value.trim();
+  const post=document.getElementById('empPost2').value.trim().toUpperCase();
+  const level=document.getElementById('empLevel').value.trim();
+  const hrms=document.getElementById('empHrms').value.trim().toUpperCase();
+  const pf=document.getElementById('empPf').value.trim();
+  const bu=document.getElementById('empBu').value.trim();
+  const dob=document.getElementById('empDob').value.trim();
+  const doa=document.getElementById('empDoa').value.trim();
+  const mobile=document.getElementById('empMobile').value.trim();
+  const postedSince=document.getElementById('empPostedSince').value.trim();
+  const unit=document.getElementById('empUnit').value;
+  if(!id)return toast('TTE ID daalo!','error');
+  if(!name1&&!name2)return toast('Naam daalo!','error');
+  if(!post)return toast('Post daalo (CTI/TTI etc.)!','error');
+  if(!unit)return toast('Unit select karo!','error');
+  if(data.employees.find(e=>e.id===id))return toast('ID already hai!','error');
+  data.employees.push(makeEmployeeRecord({id,name1,name2,post,level,hrms,pf,bu,dob,doa,mobile,postedSince},unit));
+  await saveData();renderAll();
+  ['empId','empName','empName2','empPost2','empLevel','empHrms','empPf','empBu','empDob','empDoa','empMobile','empPostedSince','empDobPicker','empDoaPicker','empPostedSincePicker'].forEach(id=>document.getElementById(id).value='');
+  toast(`✅ "${name2||name1}" added`,'ok');
+}
+async function deleteEmployee(id){
+  if(!await requirePin('Employee delete'))return;
+  const emp=data.employees.find(e=>e.id===id);
+  if(!confirm(`"${emp?.name2||emp?.name1||emp?.name}" delete karein?`))return;
+  data.employees=data.employees.filter(e=>e.id!==id);
+  await saveData();renderAll();
+  toast('🗑️ Deleted','ok');
+}
+async function clearAllEmployees(){
+  if(!await requirePin('Sab clear'))return;
+  if(!confirm('Saare employees delete karein?'))return;
+  data.employees=[];
+  await saveData();renderAll();
+  toast('🗑️ Cleared','ok');
+}
+function nextSN(){return data.employees.length>0?Math.max(...data.employees.map(e=>e.sn||0))+1:1;}
+function makeEmployeeRecord(src,unit){
+  const name1=src.name1||'';
+  const name2=src.name2||src.name||'';
+  return {
+    id:src.id,sn:nextSN(),name:name2||name1,name1,name2,post:src.post||'',level:src.level||'',
+    hrms:src.hrms||'',pf:src.pf||'',bu:src.bu||'',dob:src.dob||'',doa:src.doa||'',mobile:src.mobile||'',postedSince:src.postedSince||'',unit
+  };
+}
+
+// ── PRELOADED 84 ──
+async function loadPreloadedData(){
+  if(!await requirePin('MFPN data load/update'))return;
+  if(!confirm('84 employees MFPN SLEEPER UNIT mein load/update karein?\nExisting IDs ke fields update honge.'))return;
+  const defaultUnit='MFPN SLEEPER UNIT';
+  if(!data.units.includes(defaultUnit))data.units.push(defaultUnit);
+  PRELOADED_UNITS.forEach(u=>{if(!data.units.includes(u))data.units.push(u);});
+  let added=0,updated=0;
+  PRELOADED.forEach(emp=>{
+    const idx=data.employees.findIndex(e=>e.id===emp.id);
+    if(idx>=0){
+      const existing=data.employees[idx];
+      data.employees[idx]={...existing,...makeEmployeeRecord(emp,defaultUnit),sn:existing.sn||nextSN()};
+      updated++;
+      return;
+    }
+    data.employees.push(makeEmployeeRecord(emp,defaultUnit));
+    added++;
+  });
+  await saveData();renderAll();
+  toast(`✅ ${added} added, ${updated} updated`,'ok');
+}
+
+// ── PASTE IMPORT ──
+let parsedPasteRows=[];
+function parsePaste(){
+  const raw=document.getElementById('pasteArea').value.trim();
+  const unit=document.getElementById('pasteUnit').value;
+  if(!raw)return toast('Pehle data paste karo!','error');
+  if(!unit)return toast('Unit select karo!','error');
+
+  parsedPasteRows=[];
+  let ok=0,skip=0,err=0;
+  const lines=raw.split('\n');
+
+  lines.forEach((line,i)=>{
+    if(!line.trim())return;
+    // Support tab or multiple spaces
+    const cols=line.split('\t').map(s=>s.trim());
+    if(cols.length<2)return;
+    const newFormat=cols.length>=12;
+    const full=cols.length>=9;
+    const id=(newFormat?cols[1]:(full?cols[1]:cols[0])).toUpperCase();
+    const name1=newFormat?cols[3]:(full?cols[2]:cols[1]);
+    const name2=newFormat?cols[2]:(full?cols[3]:cols[1]);
+    const post=(newFormat?cols[6]:(full?cols[4]:cols[2]||'')).toUpperCase();
+    const level=newFormat?cols[7]:(full?cols[5]:'');
+    const hrms=(newFormat?cols[4]:(full?cols[6]:'')).toUpperCase();
+    const pf=newFormat?cols[5]:(full?cols[7]:'');
+    const bu=newFormat?cols[8]:'';
+    const dob=newFormat?cols[9]:'';
+    const doa=newFormat?cols[10]:'';
+    const mobile=newFormat?(cols[11]||''):(full?cols[8]:'');
+    const postedSince=newFormat?(cols[12]||''):'';
+
+    // Skip header row
+    if(id.includes('TTE') || id.includes('ID') || id.includes('HRMS'))return;
+
+    let status='ok',reason='';
+    if(!id||(!name1&&!name2)){status='err';reason='Incomplete';err++;}
+    else if(data.employees.find(e=>e.id===id)){status='skip';reason='Duplicate TTE ID';skip++;}
+    else ok++;
+    parsedPasteRows.push({id,name:name2||name1,name1,name2,post,level,hrms,pf,bu,dob,doa,mobile,postedSince,unit,status,reason});
+  });
+
+  document.getElementById('ps-ok').textContent=ok;
+  document.getElementById('ps-skip').textContent=skip;
+  document.getElementById('ps-err').textContent=err;
+  document.getElementById('pasteSummary').style.display='block';
+  document.getElementById('pasteImportBtn').disabled=ok===0;
+  renderPastePreview(parsedPasteRows);
+}
+
+function renderPastePreview(rows){
+  if(!rows.length){document.getElementById('pastePreview').innerHTML='<span style="color:var(--muted)">Koi valid row nahi</span>';return;}
+  let html=`<div class="preview-wrap"><table><thead><tr><th>#</th><th>TTE ID</th><th>नाम/Name</th><th>Post</th><th>Status</th></tr></thead><tbody>`;
+  rows.forEach((r,i)=>{
+    const cls=r.status==='ok'?'row-ok':r.status==='skip'?'row-warn':'row-err';
+    const icon=r.status==='ok'?'✅':r.status==='skip'?'⚠️':'❌';
+    html+=`<tr class="${cls}"><td>${i+1}</td><td style="font-size:10px;font-weight:700;">${r.id}</td><td>${r.name}</td><td>${r.post||'-'}</td><td>${icon} ${r.reason||'OK'}</td></tr>`;
+  });
+  html+='</tbody></table></div>';
+  document.getElementById('pastePreview').innerHTML=html;
+}
+
+async function doPasteImport(){
+  if(!await requirePin('Paste import'))return;
+  const toAdd=parsedPasteRows.filter(r=>r.status==='ok');
+  if(!toAdd.length)return toast('Koi valid row nahi','error');
+  toAdd.forEach(r=>{
+    data.employees.push(makeEmployeeRecord(r,r.unit));
+  });
+  await saveData();renderAll();
+  parsedPasteRows=[];
+  document.getElementById('pasteArea').value='';
+  document.getElementById('pastePreview').innerHTML='<span style="color:var(--muted);font-size:12px;">Import done!</span>';
+  document.getElementById('pasteSummary').style.display='none';
+  document.getElementById('pasteImportBtn').disabled=true;
+  toast(`✅ ${toAdd.length} employees imported`,'ok');
+}
+
+// ── EXCEL FILE IMPORT ──
+let parsedRows=[];
+function handleDrop(e){e.preventDefault();document.getElementById('dropZone').classList.remove('dragover');if(e.dataTransfer.files[0])processExcel(e.dataTransfer.files[0]);}
+function handleFile(e){if(e.target.files[0])processExcel(e.target.files[0]);}
+function processExcel(file){
+  const unit=document.getElementById('excelUnit').value;
+  const reader=new FileReader();
+  reader.onload=function(e){
+    try{
+      const wb=XLSX.read(e.target.result,{type:'binary'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+      parsedRows=[];
+      let ok=0,skip=0,err=0;
+      const startRow=String(rows[0]?.[0]||'').toUpperCase().match(/ID|TTE|SL|NAME|HRMS/)?1:0;
+      for(let i=startRow;i<rows.length;i++){
+        const row=rows[i];
+        const newFormat=row.length>=12;
+        const full=row.length>=9;
+        const id=String((newFormat?row[1]:(full?row[1]:row[0]))||'').trim().toUpperCase();
+        const name1=String((newFormat?row[3]:(full?row[2]:row[1]))||'').trim();
+        const name2=String((newFormat?row[2]:(full?row[3]:row[1]))||'').trim();
+        const post=String((newFormat?row[6]:(full?row[4]:row[2]))||'').trim().toUpperCase();
+        const level=String((newFormat?row[7]:(full?row[5]:''))||'').trim();
+        const hrms=String((newFormat?row[4]:(full?row[6]:''))||'').trim().toUpperCase();
+        const pf=String((newFormat?row[5]:(full?row[7]:''))||'').trim();
+        const bu=String((newFormat?row[8]:'')||'').trim();
+        const dob=String((newFormat?row[9]:'')||'').trim();
+        const doa=String((newFormat?row[10]:'')||'').trim();
+        const mobile=String((newFormat?row[11]:(full?row[8]:''))||'').trim();
+        const postedSince=String((newFormat?row[12]:'')||'').trim();
+        if(!id&&!name1&&!name2)continue;
+        let status='ok',reason='';
+        if(!id||(!name1&&!name2)){status='err';reason='Incomplete';err++;}
+        else if(data.employees.find(e=>e.id===id)){status='skip';reason='Duplicate TTE ID';skip++;}
+        else ok++;
+        parsedRows.push({id,name:name2||name1,name1,name2,post,level,hrms,pf,bu,dob,doa,mobile,postedSince,unit:unit||'DEFAULT',status,reason});
+      }
+      let html=`<div class="preview-wrap"><table><thead><tr><th>#</th><th>TTE ID</th><th>Name/नाम</th><th>Post</th><th>Status</th></tr></thead><tbody>`;
+      parsedRows.forEach((r,i)=>{
+        const cls=r.status==='ok'?'row-ok':r.status==='skip'?'row-warn':'row-err';
+        const icon=r.status==='ok'?'✅':r.status==='skip'?'⚠️':'❌';
+        html+=`<tr class="${cls}"><td>${i+1}</td><td style="font-size:10px;font-weight:700;">${r.id}</td><td>${r.name}</td><td>${r.post||'-'}</td><td>${icon} ${r.reason||'OK'}</td></tr>`;
+      });
+      html+='</tbody></table></div>';
+      document.getElementById('previewArea').innerHTML=html;
+      document.getElementById('s-ok').textContent=ok;
+      document.getElementById('s-skip').textContent=skip;
+      document.getElementById('s-err').textContent=err;
+      document.getElementById('importSummary').style.display='block';
+      document.getElementById('importBtn').disabled=ok===0;
+      toast(`📊 ${parsedRows.length} rows parsed`,'info');
+    }catch(err){toast('❌ Parse error: '+err.message,'error');}
+  };
+  reader.readAsBinaryString(file);
+}
+async function doImport(){
+  if(!await requirePin('Excel import'))return;
+  const toAdd=parsedRows.filter(r=>r.status==='ok');
+  if(!toAdd.length)return toast('Koi valid row nahi','error');
+  toAdd.forEach(r=>{
+    if(r.unit&&!data.units.includes(r.unit))data.units.push(r.unit);
+    data.employees.push(makeEmployeeRecord(r,r.unit||'DEFAULT'));
+  });
+  await saveData();renderAll();
+  parsedRows=[];
+  document.getElementById('previewArea').innerHTML='<span style="color:var(--muted);font-size:12px;">Import done!</span>';
+  document.getElementById('importSummary').style.display='none';
+  document.getElementById('importBtn').disabled=true;
+  document.getElementById('fileInput').value='';
+  toast(`✅ ${toAdd.length} imported`,'ok');
+}
+function downloadTemplate(){
+  const wb=XLSX.utils.book_new();
+  const ws=XLSX.utils.aoa_to_sheet([['Sl','TTE ID','Name_h','Name_e','HRMS','PF Number','Desig','P/L','BU','DOB','DOA','Mobile','Posted Since'],[1,'RAKESHBMKI','राकेश कुमार','RAKESH KUMAR','GXRJFX','27690168409','CTI','7','3006276','10-01-1971','06-09-1989','9162461611','']]);
+  ws['!cols']=[{wch:6},{wch:18},{wch:24},{wch:24},{wch:12},{wch:16},{wch:10},{wch:8},{wch:10},{wch:12},{wch:12},{wch:14},{wch:14}];
+  XLSX.utils.book_append_sheet(wb,ws,'Employees');
+  XLSX.writeFile(wb,'MFPN_Template.xlsx');
+}
+
+// ── RENDER ──
+function renderAll(){renderUnits();renderUnitDropdowns();renderFilterDropdown();renderTable();renderStats();}
+
+function renderUnits(){
+  const ul=document.getElementById('unitList');
+  ul.innerHTML=data.units.length===0
+    ?'<span style="color:var(--muted);font-size:11px;">Koi unit nahi</span>'
+    :data.units.map(u=>`<div class="unit-tag"><span>${esc(u)}</span> <span class="edit" data-unit="${esc(u)}" onclick="renameUnit(this.dataset.unit)">Edit</span> <span class="del" data-unit="${esc(u)}" onclick="deleteUnit(this.dataset.unit)">×</span></div>`).join('');
+}
+
+function renderUnitDropdowns(){
+  const opts='<option value="">-- Unit Select Karein --</option>'+data.units.map(u=>`<option value="${esc(u)}">${esc(u)}</option>`).join('');
+  ['empUnit','pasteUnit','excelUnit'].forEach(id=>{
+    const el=document.getElementById(id);
+    const cur=el.value;
+    el.innerHTML=opts;
+    if(cur)el.value=cur;
+  });
+}
+
+function renderFilterDropdown(){
+  const sel=document.getElementById('filterUnit');
+  const cur=sel.value;
+  sel.innerHTML='<option value="ALL">सभी</option>'+data.units.map(u=>`<option value="${esc(u)}">${esc(u)}</option>`).join('');
+  if(cur)sel.value=cur;
+}
+
+
+function unitEditControl(emp){
+  const opts=data.units.map(u=>`<option value="${esc(u)}" ${u===(emp.unit||'')?'selected':''}>${esc(u)}</option>`).join('');
+  return `<div class="unit-edit"><select id="unit-${esc(emp.id)}">${opts}</select><button class="btn btn-primary btn-sm" onclick="changeEmployeeUnit('${esc(emp.id)}')" style="padding:3px 7px;">Save</button></div>`;
+}
+async function changeEmployeeUnit(id){
+  const emp=data.employees.find(e=>e.id===id);
+  if(!emp)return toast('Employee nahi mila','error');
+  const sel=document.getElementById('unit-'+id);
+  const newUnit=sel?.value;
+  if(!newUnit)return toast('Unit select karo','error');
+  if(newUnit===emp.unit)return toast('Unit same hai','info');
+  if(!await requirePin('Unit change')){renderTable();return;}
+  emp.unit=newUnit;
+  await saveData();renderAll();
+  toast('✅ Unit updated','ok');
+}
+
+function fillEditUnit(selected){
+  const opts='<option value="">-- Unit Select Karein --</option>'+data.units.map(u=>`<option value="${esc(u)}" ${u===selected?'selected':''}>${esc(u)}</option>`).join('');
+  document.getElementById('editUnit').innerHTML=opts;
+}
+function setEditValue(id,value){document.getElementById(id).value=value||'';}
+function openEmployeeEdit(id){
+  const emp=data.employees.find(e=>e.id===id);
+  if(!emp)return toast('Employee nahi mila','error');
+  editingEmployeeOriginalId=id;
+  document.getElementById('editSub').textContent=(emp.name2||emp.name1||emp.name||id)+' - blank values fill/update karein';
+  setEditValue('editId',emp.id);
+  setEditValue('editName1',emp.name1||emp.name);
+  setEditValue('editName2',emp.name2||emp.name);
+  setEditValue('editPost',emp.post);
+  setEditValue('editLevel',emp.level);
+  setEditValue('editHrms',emp.hrms);
+  setEditValue('editPf',emp.pf);
+  setEditValue('editBu',emp.bu);
+  setDateValue('editDob','editDobPicker',emp.dob);
+  setDateValue('editDoa','editDoaPicker',emp.doa);
+  setEditValue('editMobile',emp.mobile);
+  setDateValue('editPostedSince','editPostedSincePicker',emp.postedSince);
+  fillEditUnit(emp.unit||'');
+  document.getElementById('editOverlay').style.display='flex';
+  setTimeout(()=>document.getElementById('editName1').focus(),50);
+}
+function closeEmployeeEdit(){
+  document.getElementById('editOverlay').style.display='none';
+  editingEmployeeOriginalId='';
+}
+async function saveEmployeeEdit(){
+  const emp=data.employees.find(e=>e.id===editingEmployeeOriginalId);
+  if(!emp)return toast('Employee nahi mila','error');
+  const updated={
+    id:document.getElementById('editId').value.trim().toUpperCase(),
+    name1:document.getElementById('editName1').value.trim(),
+    name2:document.getElementById('editName2').value.trim(),
+    post:document.getElementById('editPost').value.trim().toUpperCase(),
+    level:document.getElementById('editLevel').value.trim(),
+    hrms:document.getElementById('editHrms').value.trim().toUpperCase(),
+    pf:document.getElementById('editPf').value.trim(),
+    bu:document.getElementById('editBu').value.trim(),
+    dob:document.getElementById('editDob').value.trim(),
+    doa:document.getElementById('editDoa').value.trim(),
+    mobile:document.getElementById('editMobile').value.trim(),
+    postedSince:document.getElementById('editPostedSince').value.trim(),
+    unit:document.getElementById('editUnit').value
+  };
+  if(!updated.id)return toast('TTE ID daalo','error');
+  if(!updated.name1&&!updated.name2)return toast('Naam daalo','error');
+  if(!updated.post)return toast('Post daalo','error');
+  if(!updated.unit)return toast('Unit select karo','error');
+  if(updated.id!==editingEmployeeOriginalId && data.employees.some(e=>e.id===updated.id))return toast('Duplicate TTE ID nahi chalega','error');
+  if(!await requirePin('Employee data edit'))return;
+  updated.name=updated.name2||updated.name1;
+  Object.assign(emp,updated);
+  await saveData();closeEmployeeEdit();renderAll();
+  toast('✅ Employee data updated','ok');
+}
+
+function renderTable(){
+  const filter=document.getElementById('filterUnit').value;
+  let list=data.employees;
+  if(filter!=='ALL')list=list.filter(e=>e.unit===filter);
+  const tbody=document.getElementById('empTableBody');
+  if(!list.length){tbody.innerHTML='<tr><td colspan="15" style="text-align:center;padding:20px;color:var(--muted)">Koi employee nahi</td></tr>';return;}
+  tbody.innerHTML=list.map((e,i)=>`
+    <tr>
+      <td style="color:var(--muted)">${i+1}</td>
+      <td style="font-size:10px;color:var(--accent);font-weight:700;">${cellValue(e.id)}</td>
+      <td style="font-size:11px;">${cellValue(e.name1||e.name)}</td>
+      <td style="font-size:11px;">${cellValue(e.name2||e.name)}</td>
+      <td><span class="badge">${cellValue(e.post)}</span></td>
+      <td>${cellValue(e.level)}</td>
+      <td>${cellValue(e.hrms)}</td>
+      <td>${cellValue(e.pf)}</td>
+      <td>${cellValue(e.bu)}</td>
+      <td>${cellValue(e.dob)}</td>
+      <td>${cellValue(e.doa)}</td>
+      <td>${cellValue(e.mobile)}</td>
+      <td>${cellValue(e.postedSince)}</td>
+      <td>${unitEditControl(e)}</td>
+      <td><div class="row-actions"><button class="btn btn-primary btn-sm" onclick="openEmployeeEdit('${esc(e.id)}')">Edit</button><button class="del-btn" onclick="deleteEmployee('${esc(e.id)}')">🗑️</button></div></td>
+    </tr>`).join('');
+}
+
+function renderStats(){
+  document.getElementById('statTotal').textContent=data.employees.length;
+  const counts={};
+  data.employees.forEach(e=>counts[e.unit]=(counts[e.unit]||0)+1);
+  document.getElementById('unitStats').innerHTML=Object.entries(counts).map(([u,c])=>
+    `<span style="font-size:10px;color:var(--muted);margin-right:8px;">${u}: <b style="color:var(--primary)">${c}</b></span>`
+  ).join('');
+}
+
+function toast(msg,type='ok'){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast '+type;t.style.display='block';
+  setTimeout(()=>t.style.display='none',3000);
+}
+
+init();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
